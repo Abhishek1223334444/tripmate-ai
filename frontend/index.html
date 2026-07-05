@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripMate AI — Travel Planner</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar: conversation history -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__head">
+        <h1 class="brand">🧳 TripMate<span>AI</span></h1>
+        <button class="btn btn--primary" id="newChatBtn">+ New trip</button>
+      </div>
+      <div class="history" id="historyList" aria-label="Conversation history"></div>
+      <div class="sidebar__foot">
+        <button class="btn btn--ghost" id="themeToggle" title="Toggle theme">🌙 Theme</button>
+      </div>
+    </aside>
+
+    <!-- Main chat area -->
+    <main class="chat">
+      <header class="chat__head">
+        <button class="icon-btn" id="menuBtn" aria-label="Toggle sidebar">☰</button>
+        <div>
+          <h2 id="chatTitle">Plan your next adventure</h2>
+          <p class="subtitle">Describe your trip in plain English — I'll handle flights, hotels & itinerary.</p>
+        </div>
+      </header>
+
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome__logo">🗺️</div>
+          <h3>Where would you like to go?</h3>
+          <p>Try one of these:</p>
+          <div class="samples">
+            <button class="sample">I want to visit Japan for 7 days in October with a budget of $2500.</button>
+            <button class="sample">Plan a honeymoon trip to Bali from Delhi next month.</button>
+            <button class="sample">5-day family trip to London in December, budget £3000.</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Describe your dream trip…" autocomplete="off"></textarea>
+        <button type="submit" class="btn btn--send" id="sendBtn" aria-label="Send">➤</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
