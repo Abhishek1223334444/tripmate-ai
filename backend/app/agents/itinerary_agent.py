@@ -51,6 +51,17 @@ class ItineraryAgent:
         if itinerary.total_estimated_spend is None:
             spends = [d.estimated_daily_spend or 0 for d in itinerary.days]
             itinerary.total_estimated_spend = round(sum(spends), 2) or None
+        # Give each day a distinct, meaningful theme when the model omits one,
+        # so the itinerary headers don't all read "Day N — <destination>".
+        for day in itinerary.days:
+            if not day.theme:
+                highlight = (day.morning and day.morning.title) or (
+                    day.attractions[0] if day.attractions else None
+                )
+                if day.day == 1:
+                    day.theme = "Arrival & orientation"
+                elif highlight:
+                    day.theme = highlight
         return itinerary
 
     def _fallback(self, trip: TripInfo, n_days: int) -> Itinerary:

@@ -17,6 +17,9 @@ is a family trip) family-friendly.
 - Populate name, category, price_per_night (estimate from snippets/season if \
 absent), rating (0–5), location, booking_link (use a real URL from snippets when \
 present), and a one-sentence summary.
+- Express EVERY price_per_night in the trip's currency (the `currency` field in \
+the spec) and set each option's currency to that same value. Convert if the \
+snippet quotes another currency; never mix currencies.
 - Keep the traveller's budget in mind; do not only suggest luxury for a budget \
 trip. Prefer options in or near the destination named in the spec.
 - Never fabricate a booking_link domain that was not present; leave it null if \

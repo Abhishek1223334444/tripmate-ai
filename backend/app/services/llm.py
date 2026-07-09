@@ -13,6 +13,7 @@ The service is instantiated once and injected into agents (no globals).
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Callable, Optional, Sequence, TypeVar
 
@@ -74,16 +75,29 @@ class LLMService:
             raise LLMError("LLM not configured and no fallback supplied.")
 
         model = self._get_model()
+        attempts = max(1, self._settings.llm_max_retries + 1)
         start = time.perf_counter()
-        try:
-            result = await model.ainvoke(list(messages))
-        except Exception as exc:  # noqa: BLE001 - normalise provider errors
-            self._handle_error(exc, "text")
-            if fallback is not None:
-                return fallback
-            raise LLMError(f"LLM text call failed: {exc}") from exc
-        self._log_usage(result, start, "text")
-        return str(getattr(result, "content", result))
+        for attempt in range(1, attempts + 1):
+            try:
+                result = await model.ainvoke(list(messages))
+            except Exception as exc:  # noqa: BLE001 - normalise provider errors
+                if attempt < attempts:
+                    logger.warning(
+                        "llm_text_retry",
+                        extra={"attempt": attempt, "max": attempts, "detail": str(exc)[:200]},
+                    )
+                    await asyncio.sleep(self._backoff_seconds(attempt, exc))
+                    continue
+                self._handle_error(exc, "text")
+                if fallback is not None:
+                    logger.warning("llm_text_fallback")
+                    return fallback
+                if self._is_rate_limit(exc):
+                    raise RateLimitError("Groq rate limit reached; please retry shortly.") from exc
+                raise LLMError(f"LLM text call failed: {exc}") from exc
+            self._log_usage(result, start, "text")
+            return str(getattr(result, "content", result))
+        raise LLMError("LLM text call failed: exhausted retries.")  # pragma: no cover
 
     async def astructured(
         self,
@@ -105,27 +119,58 @@ class LLMService:
 
         model = self._get_model()
         structured = model.with_structured_output(schema)
+        attempts = max(1, self._settings.llm_max_retries + 1)
         start = time.perf_counter()
-        try:
-            result = await structured.ainvoke(list(messages))
-        except Exception as exc:  # noqa: BLE001
-            self._handle_error(exc, "structured")
-            if fallback is not None:
-                return fallback()
-            raise LLMError(f"LLM structured call failed: {exc}") from exc
-        elapsed = (time.perf_counter() - start) * 1000
-        logger.info("llm_call", extra={"mode": "structured", "schema": schema.__name__, "duration_ms": round(elapsed, 2)})
-        if not isinstance(result, schema):  # pragma: no cover - defensive
-            result = schema.model_validate(result)
-        return result
+        last_exc: Exception | None = None
+        for attempt in range(1, attempts + 1):
+            try:
+                result = await structured.ainvoke(list(messages))
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                logger.warning(
+                    "llm_structured_retry",
+                    extra={"schema": schema.__name__, "attempt": attempt, "max": attempts, "detail": str(exc)[:200]},
+                )
+                if attempt < attempts:
+                    # Exponential backoff to ride out transient/rate errors.
+                    await asyncio.sleep(self._backoff_seconds(attempt, exc))
+                    continue
+                self._handle_error(exc, "structured")
+                if fallback is not None:
+                    logger.warning("llm_structured_fallback", extra={"schema": schema.__name__})
+                    return fallback()
+                if self._is_rate_limit(exc):
+                    raise RateLimitError("Groq rate limit reached; please retry shortly.") from exc
+                raise LLMError(f"LLM structured call failed: {exc}") from exc
+            elapsed = (time.perf_counter() - start) * 1000
+            logger.info(
+                "llm_call",
+                extra={"mode": "structured", "schema": schema.__name__, "attempt": attempt, "duration_ms": round(elapsed, 2)},
+            )
+            if not isinstance(result, schema):  # pragma: no cover - defensive
+                result = schema.model_validate(result)
+            return result
+        # Unreachable, but keeps type-checkers satisfied.
+        raise LLMError(f"LLM structured call failed: {last_exc}")
 
     # -- internals --------------------------------------------------------
-    def _handle_error(self, exc: Exception, mode: str) -> None:
-        """Log and, for rate limits, surface a typed error."""
+    @staticmethod
+    def _is_rate_limit(exc: Exception) -> bool:
+        """Whether ``exc`` looks like a provider rate-limit (HTTP 429)."""
         message = str(exc).lower()
-        logger.error("llm_error", extra={"mode": mode, "detail": str(exc)[:300]})
-        if "rate limit" in message or "429" in message:
-            raise RateLimitError("Groq rate limit reached; please retry shortly.")
+        return "rate limit" in message or "429" in message
+
+    def _backoff_seconds(self, attempt: int, exc: Exception) -> float:
+        """Delay before the next retry; longer for rate-limit errors."""
+        base = 3.0 if self._is_rate_limit(exc) else 0.5
+        return base * (2 ** (attempt - 1))
+
+    def _handle_error(self, exc: Exception, mode: str) -> None:
+        """Log an error and classify it (does not raise)."""
+        logger.error(
+            "llm_error",
+            extra={"mode": mode, "rate_limited": self._is_rate_limit(exc), "detail": str(exc)[:300]},
+        )
 
     def _log_usage(self, result: object, start: float, mode: str) -> None:
         """Emit latency and (best-effort) token usage."""

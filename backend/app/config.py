@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     api_prefix: str = "/api"
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
+    default_origin: str = Field(
+        default="",
+        description="Fallback departure city used when the user does not specify one.",
+    )
 
     # --- LLM (Groq) ------------------------------------------------------
     groq_api_key: str = Field(default="", description="Groq API key.")

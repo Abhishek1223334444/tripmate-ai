@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from app.config import settings
 from app.prompts.parser import build_parser_messages
 from app.schemas.trip import TripInfo
 from app.services.llm import LLMService
@@ -41,7 +42,14 @@ class ParserAgent:
         )
         # Keep duration and dates internally consistent.
         trip = self._reconcile(trip)
-        logger.info("trip_parsed", extra={"destination": trip.destination, "days": trip.duration_days})
+        # Fall back to the configured default origin only when the user did
+        # not mention a departure city.
+        if not trip.origin and settings.default_origin:
+            trip.origin = settings.default_origin
+        logger.info(
+            "trip_parsed",
+            extra={"destination": trip.destination, "origin": trip.origin, "days": trip.duration_days},
+        )
         return trip
 
     # -- fallback heuristics ---------------------------------------------

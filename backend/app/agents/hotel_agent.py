@@ -36,7 +36,7 @@ class HotelAgent:
         raw = await self._search.search_hotels(trip.destination, budget_hint)
 
         trip_json = trip.model_dump_json(indent=2)
-        hotel_data = json.dumps(raw, indent=2, default=str) if raw else ""
+        hotel_data = json.dumps(self._compact(raw), indent=2, default=str) if raw else ""
         result = await self._llm.astructured(
             build_hotel_messages(trip_json, hotel_data),
             HotelOptions,
@@ -45,6 +45,27 @@ class HotelAgent:
         options = result.options[:6]
         logger.info("hotels_ready", extra={"count": len(options), "sourced": len(raw)})
         return options
+
+    @staticmethod
+    def _compact(raw: list[dict], *, max_items: int = 8, content_chars: int = 400) -> list[dict]:
+        """Trim search results so the prompt stays within the model's token limit.
+
+        Keeps the highest-scoring results and truncates each snippet, since the
+        raw Tavily ``content`` fields are large enough to blow the request size.
+        """
+        ranked = sorted(raw, key=lambda r: r.get("score") or 0, reverse=True)
+        compact: list[dict] = []
+        for r in ranked[:max_items]:
+            content = (r.get("content") or "")[:content_chars]
+            compact.append(
+                {
+                    "title": r.get("title"),
+                    "url": r.get("url"),
+                    "content": content,
+                    "angle": r.get("angle"),
+                }
+            )
+        return compact
 
     def _fallback(self, trip: TripInfo) -> HotelOptions:
         """Deterministic placeholder when the LLM is unavailable."""
