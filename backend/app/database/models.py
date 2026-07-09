@@ -1,12 +1,3 @@
-"""SQLAlchemy ORM models for conversation persistence.
-
-Two tables underpin conversation continuation:
-
-* ``conversations`` — one row per chat thread.
-* ``messages`` — user/assistant turns plus the structured agent output payload
-  (stored as JSON) so a plan can be reconstructed without re-running the graph.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -18,16 +9,14 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
-    """Declarative base for all ORM models."""
+    pass
 
 
 def _uuid() -> str:
-    """Generate a string UUID primary key."""
     return str(uuid.uuid4())
 
 
 class Conversation(Base):
-    """A chat thread grouping related messages."""
 
     __tablename__ = "conversations"
 
@@ -46,12 +35,10 @@ class Conversation(Base):
 
     @property
     def message_count(self) -> int:
-        """Number of messages currently loaded on this conversation."""
         return len(self.messages)
 
 
 class Message(Base):
-    """A single turn in a conversation."""
 
     __tablename__ = "messages"
 

@@ -1,10 +1,3 @@
-"""Tavily web-search service.
-
-Used by the hotel agent to gather up-to-date hotel information (Tavily returns
-LLM-friendly search snippets with source URLs). Also reused by bonus features
-(visa/attraction lookups). Async via ``httpx`` with graceful degradation.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -21,7 +14,6 @@ TAVILY_URL = "https://api.tavily.com/search"
 
 
 class TavilySearchService:
-    """Client for the Tavily Search API."""
 
     def __init__(self, settings: Settings | None = None, client: httpx.AsyncClient | None = None) -> None:
         self._settings = settings or default_settings
@@ -29,11 +21,9 @@ class TavilySearchService:
 
     @property
     def available(self) -> bool:
-        """Whether a Tavily key is configured."""
         return self._settings.has_hotel_api
 
     async def search(self, query: str, *, max_results: int | None = None) -> list[dict[str, Any]]:
-        """Run a single Tavily search and return normalised result snippets."""
         if not self.available:
             logger.warning("tavily_unconfigured", extra={"query": query})
             return []
@@ -77,11 +67,6 @@ class TavilySearchService:
         return normalised
 
     async def search_hotels(self, destination: str, budget_hint: str = "") -> list[dict[str, Any]]:
-        """Search several hotel angles for a destination and merge the results.
-
-        Runs distinct queries (best / budget / luxury / family) so the hotel
-        agent sees a spread of price categories, then deduplicates by URL.
-        """
         angles = ["best hotels", "budget hotels", "luxury hotels", "family friendly hotels"]
         seen: set[str] = set()
         merged: list[dict[str, Any]] = []

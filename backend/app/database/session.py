@@ -1,11 +1,3 @@
-"""Database engine and session management.
-
-Provides a lazily-created SQLAlchemy engine/sessionmaker and a FastAPI
-dependency (:func:`get_db`) that yields a scoped session per request. Using a
-factory keeps the engine out of import-time side effects, which matters for
-tests that point at a throwaway SQLite database.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -25,7 +17,6 @@ _SessionLocal: sessionmaker[Session] | None = None
 
 
 def init_engine(settings: Settings | None = None) -> Engine:
-    """Create (once) and return the SQLAlchemy engine."""
     global _engine, _SessionLocal
     if _engine is not None:
         return _engine
@@ -44,7 +35,6 @@ def init_engine(settings: Settings | None = None) -> Engine:
 
 
 def get_sessionmaker() -> sessionmaker[Session]:
-    """Return the session factory, initialising the engine if needed."""
     if _SessionLocal is None:
         init_engine()
     assert _SessionLocal is not None
@@ -52,13 +42,11 @@ def get_sessionmaker() -> sessionmaker[Session]:
 
 
 def create_all() -> None:
-    """Create tables directly (used in tests / first-run without Alembic)."""
     engine = init_engine()
     Base.metadata.create_all(engine)
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI dependency yielding a transactional session."""
     session = get_sessionmaker()()
     try:
         yield session
@@ -71,7 +59,6 @@ def get_db() -> Iterator[Session]:
 
 
 def ping() -> bool:
-    """Return ``True`` if the database is reachable."""
     from sqlalchemy import text
 
     try:

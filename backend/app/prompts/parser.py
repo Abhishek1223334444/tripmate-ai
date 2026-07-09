@@ -1,10 +1,3 @@
-"""Prompt template for the trip-parser agent.
-
-Extracts a structured :class:`~app.schemas.trip.TripInfo` from free-form text.
-Prompts live here (never inline in agent code) so they can be versioned,
-reviewed, and A/B tested independently of business logic.
-"""
-
 from __future__ import annotations
 
 PARSER_SYSTEM = """You are TripMate's trip-understanding agent.
@@ -37,7 +30,6 @@ Extract the structured trip specification now."""
 
 
 def build_parser_messages(message: str, current_date: str, history: str = "") -> list[tuple[str, str]]:
-    """Return ``(role, content)`` message tuples for the parser LLM call."""
     return [
         ("system", PARSER_SYSTEM),
         ("user", PARSER_USER.format(message=message, current_date=current_date, history=history or "(none)")),

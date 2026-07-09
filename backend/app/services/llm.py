@@ -1,16 +1,3 @@
-"""Groq LLM service.
-
-Thin, well-typed wrapper around ``langchain-groq``'s :class:`ChatGroq` that:
-
-* lazily builds and caches the chat model,
-* exposes ``acomplete`` (free-form text) and ``astructured`` (Pydantic output),
-* logs latency and token usage,
-* degrades gracefully: when no API key is configured or a call fails, it returns
-  a caller-supplied fallback instead of crashing the whole graph.
-
-The service is instantiated once and injected into agents (no globals).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -30,7 +17,6 @@ TModel = TypeVar("TModel", bound=BaseModel)
 
 
 class LLMService:
-    """Async facade over the Groq chat model."""
 
     def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or default_settings
@@ -38,11 +24,9 @@ class LLMService:
 
     @property
     def available(self) -> bool:
-        """Whether a Groq API key is configured."""
         return self._settings.has_llm
 
     def _get_model(self):
-        """Build (once) and return the underlying ChatGroq model."""
         if self._model is not None:
             return self._model
         if not self.available:
@@ -63,11 +47,6 @@ class LLMService:
         return self._model
 
     async def acomplete(self, messages: Messages, *, fallback: Optional[str] = None) -> str:
-        """Return free-form text for ``messages``.
-
-        On any failure (or when unconfigured) returns ``fallback`` if provided,
-        otherwise raises :class:`LLMError`.
-        """
         if not self.available:
             if fallback is not None:
                 logger.warning("llm_unconfigured_fallback", extra={"mode": "text"})
@@ -106,11 +85,6 @@ class LLMService:
         *,
         fallback: Optional[Callable[[], TModel]] = None,
     ) -> TModel:
-        """Return a validated ``schema`` instance produced by the model.
-
-        Uses ChatGroq structured output. On failure (or when unconfigured) calls
-        ``fallback`` if provided, otherwise raises :class:`LLMError`.
-        """
         if not self.available:
             if fallback is not None:
                 logger.warning("llm_unconfigured_fallback", extra={"mode": "structured", "schema": schema.__name__})
@@ -132,7 +106,6 @@ class LLMService:
                     extra={"schema": schema.__name__, "attempt": attempt, "max": attempts, "detail": str(exc)[:200]},
                 )
                 if attempt < attempts:
-                    # Exponential backoff to ride out transient/rate errors.
                     await asyncio.sleep(self._backoff_seconds(attempt, exc))
                     continue
                 self._handle_error(exc, "structured")
@@ -150,30 +123,25 @@ class LLMService:
             if not isinstance(result, schema):  # pragma: no cover - defensive
                 result = schema.model_validate(result)
             return result
-        # Unreachable, but keeps type-checkers satisfied.
         raise LLMError(f"LLM structured call failed: {last_exc}")
 
     # -- internals --------------------------------------------------------
     @staticmethod
     def _is_rate_limit(exc: Exception) -> bool:
-        """Whether ``exc`` looks like a provider rate-limit (HTTP 429)."""
         message = str(exc).lower()
         return "rate limit" in message or "429" in message
 
     def _backoff_seconds(self, attempt: int, exc: Exception) -> float:
-        """Delay before the next retry; longer for rate-limit errors."""
         base = 3.0 if self._is_rate_limit(exc) else 0.5
         return base * (2 ** (attempt - 1))
 
     def _handle_error(self, exc: Exception, mode: str) -> None:
-        """Log an error and classify it (does not raise)."""
         logger.error(
             "llm_error",
             extra={"mode": mode, "rate_limited": self._is_rate_limit(exc), "detail": str(exc)[:300]},
         )
 
     def _log_usage(self, result: object, start: float, mode: str) -> None:
-        """Emit latency and (best-effort) token usage."""
         elapsed = (time.perf_counter() - start) * 1000
         usage = getattr(result, "usage_metadata", None) or {}
         logger.info(

@@ -1,9 +1,3 @@
-"""Hotel agent.
-
-Runs Tavily searches across price categories and uses the LLM to distil the
-snippets into structured :class:`HotelOption` records.
-"""
-
 from __future__ import annotations
 
 import json
@@ -18,7 +12,6 @@ logger = get_logger(__name__)
 
 
 class HotelAgent:
-    """Search and structure hotel options for a trip."""
 
     def __init__(self, llm: LLMService, search: TavilySearchService) -> None:
         self._llm = llm
@@ -26,7 +19,6 @@ class HotelAgent:
 
     @timed(logger, event="hotel_agent.run")
     async def run(self, trip: TripInfo) -> list[HotelOption]:
-        """Return a spread of hotel options for ``trip``."""
         if not trip.destination:
             return []
 
@@ -48,11 +40,6 @@ class HotelAgent:
 
     @staticmethod
     def _compact(raw: list[dict], *, max_items: int = 8, content_chars: int = 400) -> list[dict]:
-        """Trim search results so the prompt stays within the model's token limit.
-
-        Keeps the highest-scoring results and truncates each snippet, since the
-        raw Tavily ``content`` fields are large enough to blow the request size.
-        """
         ranked = sorted(raw, key=lambda r: r.get("score") or 0, reverse=True)
         compact: list[dict] = []
         for r in ranked[:max_items]:
@@ -68,7 +55,6 @@ class HotelAgent:
         return compact
 
     def _fallback(self, trip: TripInfo) -> HotelOptions:
-        """Deterministic placeholder when the LLM is unavailable."""
         dest = trip.destination or "destination"
         base = round((trip.budget or 1000) * 0.30 / max(trip.duration_days, 1), 2) if trip.budget else 120.0
         return HotelOptions(

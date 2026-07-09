@@ -1,10 +1,3 @@
-"""Pydantic v2 domain schemas for trip planning.
-
-These models are the contract shared between agents, the LangGraph state, the
-API layer, and the LLM structured-output calls. Keeping them in one place means
-a single source of truth for validation.
-"""
-
 from __future__ import annotations
 
 from datetime import date
@@ -14,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class TripInfo(BaseModel):
-    """Structured trip request extracted from free-form user text."""
 
     model_config = ConfigDict(extra="ignore")
 
@@ -34,12 +26,10 @@ class TripInfo(BaseModel):
 
     @property
     def is_actionable(self) -> bool:
-        """True when at least a destination is known — enough to plan."""
         return bool(self.destination)
 
 
 class FlightOption(BaseModel):
-    """A single flight suggestion returned by the flight agent."""
 
     airline: str
     flight_number: Optional[str] = None
@@ -56,7 +46,6 @@ class FlightOption(BaseModel):
 
 
 class HotelOption(BaseModel):
-    """A single hotel suggestion returned by the hotel agent."""
 
     name: str
     category: str = Field(default="mid-range", description="budget | mid-range | luxury | family.")
@@ -69,7 +58,6 @@ class HotelOption(BaseModel):
 
 
 class ItinerarySlot(BaseModel):
-    """A part-of-day plan entry."""
 
     title: str
     description: str
@@ -77,7 +65,6 @@ class ItinerarySlot(BaseModel):
 
 
 class ItineraryDay(BaseModel):
-    """A single day of the itinerary."""
 
     day: int = Field(ge=1)
     theme: Optional[str] = None
@@ -92,7 +79,6 @@ class ItineraryDay(BaseModel):
 
 
 class Itinerary(BaseModel):
-    """A full multi-day itinerary."""
 
     destination: str
     days: list[ItineraryDay] = Field(default_factory=list)
@@ -100,19 +86,16 @@ class Itinerary(BaseModel):
 
 
 class FlightOptions(BaseModel):
-    """Wrapper so the LLM can return a list via structured output."""
 
     options: list[FlightOption] = Field(default_factory=list)
 
 
 class HotelOptions(BaseModel):
-    """Wrapper so the LLM can return a list via structured output."""
 
     options: list[HotelOption] = Field(default_factory=list)
 
 
 class WeatherAdvice(BaseModel):
-    """Weather summary for the destination during the trip."""
 
     summary: str
     average_high_c: Optional[float] = None
@@ -121,7 +104,6 @@ class WeatherAdvice(BaseModel):
 
 
 class BudgetBreakdown(BaseModel):
-    """Estimated budget split across categories."""
 
     currency: str = "USD"
     flights: float = 0.0
@@ -132,7 +114,6 @@ class BudgetBreakdown(BaseModel):
 
     @property
     def total(self) -> float:
-        """Sum of all categories."""
         return round(self.flights + self.hotels + self.activities + self.food + self.misc, 2)
 
 

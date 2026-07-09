@@ -1,10 +1,3 @@
-"""Trip-parser agent.
-
-Converts a free-form user message into a structured :class:`TripInfo`. Uses the
-LLM for robust extraction, but ships a deterministic heuristic fallback so the
-system still functions (and tests run) without an API key.
-"""
-
 from __future__ import annotations
 
 import re
@@ -29,21 +22,17 @@ _MONTHS = {
 
 
 class ParserAgent:
-    """Extract structured trip information from natural language."""
 
     def __init__(self, llm: LLMService) -> None:
         self._llm = llm
 
     async def parse(self, message: str, *, today: date, history: str = "") -> TripInfo:
-        """Return a :class:`TripInfo` extracted from ``message``."""
         messages = build_parser_messages(message=message, current_date=today.isoformat(), history=history)
         trip = await self._llm.astructured(
             messages, TripInfo, fallback=lambda: self._heuristic(message, today)
         )
         # Keep duration and dates internally consistent.
         trip = self._reconcile(trip)
-        # Fall back to the configured default origin only when the user did
-        # not mention a departure city.
         if not trip.origin and settings.default_origin:
             trip.origin = settings.default_origin
         logger.info(
@@ -54,7 +43,6 @@ class ParserAgent:
 
     # -- fallback heuristics ---------------------------------------------
     def _heuristic(self, message: str, today: date) -> TripInfo:
-        """Best-effort regex extraction when the LLM is unavailable."""
         text = message.lower()
         info = TripInfo()
 
@@ -91,7 +79,6 @@ class ParserAgent:
 
     @staticmethod
     def _reconcile(trip: TripInfo) -> TripInfo:
-        """Fill missing end date from duration (and vice-versa)."""
         from datetime import timedelta
 
         if trip.start_date and not trip.end_date:

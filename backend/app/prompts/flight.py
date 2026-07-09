@@ -1,10 +1,3 @@
-"""Prompt template for the flight agent.
-
-The flight agent uses AviationStack for real route/airline data, then asks the
-LLM to rank and enrich options (estimated cost, duration, confidence) because
-AviationStack does not return prices.
-"""
-
 from __future__ import annotations
 
 FLIGHT_SYSTEM = """You are TripMate's flight specialist.
@@ -33,7 +26,6 @@ Produce the ranked flight options now."""
 
 
 def build_flight_messages(trip_json: str, flight_data: str) -> list[tuple[str, str]]:
-    """Return message tuples for the flight LLM call."""
     return [
         ("system", FLIGHT_SYSTEM),
         ("user", FLIGHT_USER.format(trip_json=trip_json, flight_data=flight_data or "(no API data)")),

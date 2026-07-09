@@ -1,14 +1,3 @@
-"""LangGraph workflow assembly.
-
-Wires the nodes into the pipeline:
-
-    START → parse_trip → (route) ─ plan ──▶ flights → hotels → itinerary → response → END
-                                └ clarify ─▶ clarify ─────────────────────────────────▶ END
-
-The compiled graph is created once per :class:`Container` and reused across
-requests. ``run_workflow`` is the single entry point used by the API layer.
-"""
-
 from __future__ import annotations
 
 import time
@@ -25,7 +14,6 @@ logger = get_logger(__name__)
 
 
 def build_workflow(container: Container):
-    """Build and compile the LangGraph state machine for ``container``."""
     nodes = GraphNodes(container)
     graph: StateGraph = StateGraph(TripMateState)
 
@@ -52,7 +40,6 @@ def build_workflow(container: Container):
 
 
 class TravelPlannerGraph:
-    """Compiled-graph wrapper providing a clean async run interface."""
 
     def __init__(self, container: Container) -> None:
         self._container = container
@@ -65,7 +52,6 @@ class TravelPlannerGraph:
         today: str,
         history: list[dict] | None = None,
     ) -> TripMateState:
-        """Execute the full workflow and return the terminal state."""
         state = initial_state(user_message, conversation_id, today, history)
         start = time.perf_counter()
         result: TripMateState = await self._graph.ainvoke(state)

@@ -1,10 +1,3 @@
-"""Weather service (bonus feature).
-
-Provides destination weather advice via the OpenWeather API when configured. If
-no key is present it returns ``None`` and the response agent still generates
-sensible seasonal advice from the LLM.
-"""
-
 from __future__ import annotations
 
 from typing import Optional
@@ -22,7 +15,6 @@ FORECAST_URL = "https://api.openweathermap.org/data/2.5/forecast"
 
 
 class WeatherService:
-    """Client for OpenWeather (optional)."""
 
     def __init__(self, settings: Settings | None = None, client: httpx.AsyncClient | None = None) -> None:
         self._settings = settings or default_settings
@@ -30,11 +22,9 @@ class WeatherService:
 
     @property
     def available(self) -> bool:
-        """Whether an OpenWeather key is configured."""
         return bool(self._settings.openweather_api_key)
 
     async def get_advice(self, destination: str) -> Optional[WeatherAdvice]:
-        """Return a :class:`WeatherAdvice` for ``destination`` or ``None``."""
         if not self.available or not destination:
             return None
         owns_client = self._client is None
@@ -63,7 +53,6 @@ class WeatherService:
 
     @staticmethod
     def _summarise(payload: dict) -> WeatherAdvice:
-        """Summarise a 5-day/3-hour forecast into simple advice."""
         entries = payload.get("list", [])
         temps = [e["main"]["temp"] for e in entries if "main" in e]
         conditions = [e["weather"][0]["main"] for e in entries if e.get("weather")]

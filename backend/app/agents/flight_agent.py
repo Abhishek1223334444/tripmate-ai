@@ -1,10 +1,3 @@
-"""Flight agent.
-
-Combines AviationStack operational data with an LLM ranking/estimation step to
-produce priced, ranked :class:`FlightOption` suggestions. Prices are estimated
-because AviationStack does not expose fares.
-"""
-
 from __future__ import annotations
 
 import json
@@ -19,7 +12,6 @@ logger = get_logger(__name__)
 
 
 class FlightAgent:
-    """Search and rank flight options for a trip."""
 
     def __init__(self, llm: LLMService, flights: AviationStackService) -> None:
         self._llm = llm
@@ -27,7 +19,6 @@ class FlightAgent:
 
     @timed(logger, event="flight_agent.run")
     async def run(self, trip: TripInfo) -> list[FlightOption]:
-        """Return up to a handful of ranked flight options for ``trip``."""
         if not trip.destination:
             return []
 
@@ -45,7 +36,6 @@ class FlightAgent:
         return options
 
     def _fallback(self, trip: TripInfo) -> FlightOptions:
-        """Deterministic placeholder when the LLM is unavailable."""
         origin = trip.origin or "your city"
         dest = trip.destination or "destination"
         est = round((trip.budget or 1200) * 0.35 / max(trip.passengers, 1), 2) if trip.budget else 650.0

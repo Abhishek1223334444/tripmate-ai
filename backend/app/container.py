@@ -1,10 +1,3 @@
-"""Dependency-injection container.
-
-Constructs and holds the single set of services and agents used across the app.
-Building everything in one place (instead of module-level globals) keeps wiring
-explicit and makes it trivial to swap implementations in tests.
-"""
-
 from __future__ import annotations
 
 from app.agents.flight_agent import FlightAgent
@@ -22,7 +15,6 @@ from app.services.weather import WeatherService
 
 
 class Container:
-    """Holds application services and agents (built once, injected everywhere)."""
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or default_settings

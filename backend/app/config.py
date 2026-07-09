@@ -1,11 +1,3 @@
-"""Application configuration.
-
-Centralised, type-safe settings loaded from environment variables (and an
-optional ``.env`` file) using Pydantic v2 ``BaseSettings``. Import the module
-level :data:`settings` singleton everywhere instead of reading ``os.environ``
-directly so configuration stays in one place and is easy to test.
-"""
-
 from __future__ import annotations
 
 from functools import lru_cache
@@ -16,12 +8,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Strongly-typed application settings.
-
-    Values are read from the process environment first and fall back to a
-    ``.env`` file at the backend root. Unknown environment variables are
-    ignored so the same file can be shared with other tooling.
-    """
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -77,23 +63,19 @@ class Settings(BaseSettings):
 
     @property
     def has_llm(self) -> bool:
-        """Whether a Groq key is configured."""
         return bool(self.groq_api_key)
 
     @property
     def has_flight_api(self) -> bool:
-        """Whether AviationStack is configured."""
         return bool(self.aviationstack_api_key)
 
     @property
     def has_hotel_api(self) -> bool:
-        """Whether Tavily is configured."""
         return bool(self.tavily_api_key)
 
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Return a cached :class:`Settings` instance (dependency-injection friendly)."""
     return Settings()
 
 

@@ -1,13 +1,3 @@
-"""FastAPI application entry point.
-
-Builds the app, wires shared singletons (DI container + compiled graph) into
-``app.state`` during startup, registers routes and error handlers, enables CORS,
-and (optionally) serves the static frontend so the whole thing runs from one
-process during development.
-
-Run with:  ``uvicorn app.main:app --reload``  (from the ``backend`` directory).
-"""
-
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
@@ -33,7 +23,6 @@ _FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialise shared resources on startup, dispose on shutdown."""
     configure_logging(settings.log_level)
     logger.info("startup", extra={"app": settings.app_name, "env": settings.environment})
 
@@ -51,7 +40,6 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    """Application factory."""
     app = FastAPI(
         title=settings.app_name,
         description="Multi-agent AI travel planner powered by LangGraph + Groq.",

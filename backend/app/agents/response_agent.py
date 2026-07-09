@@ -1,11 +1,3 @@
-"""Response (composer) agent.
-
-Merges every agent's structured output into a single polished markdown plan.
-Also computes the estimated budget breakdown. Uses the LLM to write the prose,
-falling back to a fully deterministic markdown builder when offline — so a
-complete, readable plan is always returned.
-"""
-
 from __future__ import annotations
 
 import json
@@ -26,7 +18,6 @@ logger = get_logger(__name__)
 
 
 class ResponseAgent:
-    """Compose the final markdown answer and budget."""
 
     def __init__(self, llm: LLMService) -> None:
         self._llm = llm
@@ -41,7 +32,6 @@ class ResponseAgent:
         weather: WeatherAdvice | None = None,
         errors: list[str] | None = None,
     ) -> tuple[str, BudgetBreakdown]:
-        """Return ``(markdown, budget)`` for the assembled plan."""
         budget = self.estimate_budget(trip, flights, hotels, itinerary)
         markdown = await self._llm.acomplete(
             build_response_messages(
@@ -65,7 +55,6 @@ class ResponseAgent:
         hotels: list[HotelOption],
         itinerary: Itinerary,
     ) -> BudgetBreakdown:
-        """Estimate a category budget from the agents' outputs."""
         pax = max(trip.passengers, 1)
         flight_costs = [f.estimated_cost for f in flights if f.estimated_cost]
         flight_total = round(min(flight_costs) * pax, 2) if flight_costs else 0.0
@@ -99,7 +88,6 @@ class ResponseAgent:
         budget: BudgetBreakdown,
         errors: list[str],
     ) -> str:
-        """Build the full plan as markdown without the LLM."""
         dest = trip.destination or "your destination"
         cur = trip.currency
         out: list[str] = [f"# Your {trip.duration_days}-Day Trip to {dest}", ""]

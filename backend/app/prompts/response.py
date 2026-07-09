@@ -1,10 +1,3 @@
-"""Prompt template for the response (composer) agent.
-
-Merges every agent's output into a single polished markdown travel plan. This
-agent produces free-form markdown (not structured output), so the prompt is very
-prescriptive about section order and formatting.
-"""
-
 from __future__ import annotations
 
 RESPONSE_SYSTEM = """You are TripMate's lead travel concierge and writer.
@@ -68,7 +61,6 @@ def build_response_messages(
     budget_json: str = "",
     errors: str = "",
 ) -> list[tuple[str, str]]:
-    """Return message tuples for the response-composer LLM call."""
     return [
         ("system", RESPONSE_SYSTEM),
         (

@@ -1,14 +1,3 @@
-"""Structured logging utilities.
-
-Emits single-line JSON log records so they can be shipped to log aggregators
-(Datadog, Loki, CloudWatch) without a parsing step. Provides:
-
-* :func:`configure_logging` — install the JSON formatter on the root logger.
-* :func:`get_logger` — module-level logger accessor.
-* :func:`log_context` — attach structured key/value pairs to a record.
-* :func:`timed` — decorator that logs execution time of (async) callables.
-"""
-
 from __future__ import annotations
 
 import functools
@@ -24,7 +13,6 @@ _RESERVED = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__)
 
 
 class JsonFormatter(logging.Formatter):
-    """Format log records as compact JSON lines."""
 
     def format(self, record: logging.LogRecord) -> str:  # noqa: A003
         payload: dict[str, Any] = {
@@ -43,7 +31,6 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "INFO") -> None:
-    """Configure the root logger with a JSON stream handler (idempotent)."""
     root = logging.getLogger()
     root.setLevel(level.upper())
     # Avoid duplicate handlers when called more than once (e.g. reload/tests).
@@ -58,22 +45,14 @@ def configure_logging(level: str = "INFO") -> None:
 
 
 def get_logger(name: str) -> logging.Logger:
-    """Return a namespaced logger."""
     return logging.getLogger(name)
 
 
 def log_context(logger: logging.Logger, event: str, /, **fields: Any) -> None:
-    """Emit an ``INFO`` structured event with arbitrary key/value fields."""
     logger.info(event, extra=fields)
 
 
 def timed(logger: logging.Logger | None = None, *, event: str | None = None) -> Callable[[F], F]:
-    """Decorator logging the wall-clock duration of sync or async callables.
-
-    Args:
-        logger: Logger to write to; defaults to a logger named after the module.
-        event: Optional event label; defaults to the wrapped function name.
-    """
 
     def decorator(func: F) -> F:
         log = logger or get_logger(func.__module__)

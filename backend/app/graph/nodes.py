@@ -1,11 +1,3 @@
-"""LangGraph node implementations.
-
-Each node is an async method that receives the current :class:`TripMateState`
-and returns a partial update. Nodes are thin: they invoke an agent, convert its
-Pydantic output to plain dicts for the state, and capture non-fatal errors so a
-single failing step never aborts the whole plan.
-"""
-
 from __future__ import annotations
 
 import time
@@ -26,7 +18,6 @@ logger = get_logger(__name__)
 
 
 class GraphNodes:
-    """Bind graph nodes to a dependency container."""
 
     def __init__(self, container: Container) -> None:
         self._c = container
@@ -39,7 +30,6 @@ class GraphNodes:
 
     @staticmethod
     def _mark(state: TripMateState, key: str, start: float) -> dict:
-        """Return a metadata patch recording a node's duration."""
         meta = dict(state.get("metadata") or {})
         timings = dict(meta.get("timings_ms") or {})
         timings[key] = round((time.perf_counter() - start) * 1000, 2)
@@ -48,7 +38,6 @@ class GraphNodes:
 
     # -- nodes ------------------------------------------------------------
     async def parse_trip(self, state: TripMateState) -> dict:
-        """Parse the user message into structured trip info."""
         start = time.perf_counter()
         errors: list[str] = []
         try:
@@ -65,7 +54,6 @@ class GraphNodes:
         return {"trip_info": trip.model_dump(mode="json"), "errors": errors, "metadata": self._mark(state, "parse", start)}
 
     async def find_flights(self, state: TripMateState) -> dict:
-        """Run the flight agent."""
         start = time.perf_counter()
         trip = TripInfo.model_validate(state.get("trip_info") or {})
         errors: list[str] = []
@@ -82,7 +70,6 @@ class GraphNodes:
         }
 
     async def find_hotels(self, state: TripMateState) -> dict:
-        """Run the hotel agent."""
         start = time.perf_counter()
         trip = TripInfo.model_validate(state.get("trip_info") or {})
         errors: list[str] = []
@@ -99,7 +86,6 @@ class GraphNodes:
         }
 
     async def build_itinerary(self, state: TripMateState) -> dict:
-        """Run the itinerary agent (and fetch optional weather)."""
         start = time.perf_counter()
         trip = TripInfo.model_validate(state.get("trip_info") or {})
         hotels = [HotelOption.model_validate(h) for h in state.get("hotels", [])]
@@ -127,7 +113,6 @@ class GraphNodes:
         }
 
     async def compose_response(self, state: TripMateState) -> dict:
-        """Run the response agent to produce the final markdown + budget."""
         start = time.perf_counter()
         trip = TripInfo.model_validate(state.get("trip_info") or {})
         flights = [FlightOption.model_validate(f) for f in state.get("flights", [])]
@@ -147,7 +132,6 @@ class GraphNodes:
         }
 
     async def handle_unclear(self, state: TripMateState) -> dict:
-        """Fallback node when no destination could be determined."""
         msg = (
             "I'd love to plan your trip! Could you tell me **where** you'd like to go, "
             "for **how long**, and roughly **when** and your **budget**?\n\n"

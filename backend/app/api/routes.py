@@ -1,11 +1,3 @@
-"""FastAPI route handlers.
-
-Thin HTTP layer: validate input, delegate to the repository + compiled graph,
-serialise the result. All planning logic lives in agents/graph; all persistence
-logic lives in the repository. Shared singletons (container, graph) are read
-from ``app.state`` via dependencies.
-"""
-
 from __future__ import annotations
 
 from datetime import date
@@ -35,24 +27,20 @@ router = APIRouter()
 
 # --- dependencies --------------------------------------------------------
 def get_graph(request: Request) -> TravelPlannerGraph:
-    """Return the shared compiled workflow from application state."""
     return request.app.state.graph
 
 
 def get_container(request: Request) -> Container:
-    """Return the shared DI container from application state."""
     return request.app.state.container
 
 
 def get_repo(db: Session = Depends(get_db)) -> ConversationRepository:
-    """Provide a repository bound to the request session."""
     return ConversationRepository(db)
 
 
 # --- endpoints -----------------------------------------------------------
 @router.get("/health", response_model=HealthResponse, tags=["system"])
 async def health() -> HealthResponse:
-    """Report service and dependency health."""
     return HealthResponse(
         version=settings.app_name,
         llm_configured=settings.has_llm,
@@ -64,7 +52,6 @@ async def health() -> HealthResponse:
 
 @router.post("/new-chat", response_model=NewChatResponse, tags=["chat"])
 async def new_chat(repo: ConversationRepository = Depends(get_repo)) -> NewChatResponse:
-    """Create a fresh, empty conversation."""
     convo = repo.create()
     return NewChatResponse(conversation_id=convo.id, created_at=convo.created_at)
 
@@ -75,7 +62,6 @@ async def chat(
     repo: ConversationRepository = Depends(get_repo),
     graph: TravelPlannerGraph = Depends(get_graph),
 ) -> ChatResponse:
-    """Handle a chat turn: run the multi-agent workflow and persist results."""
     message = payload.message.strip()
     if not message:
         raise InvalidRequestError("Message must not be empty.")
@@ -118,7 +104,6 @@ async def chat(
 
 @router.get("/history", response_model=list[ConversationSummary], tags=["history"])
 async def list_history(repo: ConversationRepository = Depends(get_repo)) -> list[ConversationSummary]:
-    """List recent conversations."""
     return [
         ConversationSummary(
             id=c.id,
@@ -133,14 +118,12 @@ async def list_history(repo: ConversationRepository = Depends(get_repo)) -> list
 
 @router.get("/history/{conversation_id}", response_model=ConversationDetail, tags=["history"])
 async def get_history(conversation_id: str, repo: ConversationRepository = Depends(get_repo)) -> ConversationDetail:
-    """Return a full conversation with all messages."""
     convo = repo.get(conversation_id)
     return ConversationDetail.model_validate(convo)
 
 
 @router.delete("/history/{conversation_id}", status_code=204, tags=["history"])
 async def delete_history(conversation_id: str, repo: ConversationRepository = Depends(get_repo)) -> Response:
-    """Delete a conversation and its messages."""
     repo.delete(conversation_id)
     return Response(status_code=204)
 
@@ -151,7 +134,6 @@ async def export_pdf(
     repo: ConversationRepository = Depends(get_repo),
     container: Container = Depends(get_container),
 ) -> Response:
-    """Export the latest assistant plan as a downloadable PDF (bonus feature)."""
     convo = repo.get(conversation_id)
     plan = next((m for m in reversed(convo.messages) if m.role == "assistant"), None)
     if plan is None:

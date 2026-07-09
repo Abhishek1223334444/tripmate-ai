@@ -1,9 +1,3 @@
-"""Itinerary agent.
-
-Generates a full day-by-day itinerary for the trip. Uses the LLM for rich,
-tailored plans and a deterministic template fallback for offline operation.
-"""
-
 from __future__ import annotations
 
 import json
@@ -17,14 +11,12 @@ logger = get_logger(__name__)
 
 
 class ItineraryAgent:
-    """Produce a multi-day itinerary for a trip."""
 
     def __init__(self, llm: LLMService) -> None:
         self._llm = llm
 
     @timed(logger, event="itinerary_agent.run")
     async def run(self, trip: TripInfo, hotels: list[HotelOption] | None = None) -> Itinerary:
-        """Return an :class:`Itinerary` spanning ``trip.duration_days``."""
         if not trip.destination:
             return Itinerary(destination="Unknown", days=[])
 
@@ -42,7 +34,6 @@ class ItineraryAgent:
         return itinerary
 
     def _normalise(self, itinerary: Itinerary, trip: TripInfo, n_days: int) -> Itinerary:
-        """Ensure the itinerary has exactly ``n_days`` and a computed total."""
         if not itinerary.destination:
             itinerary.destination = trip.destination or "Destination"
         if len(itinerary.days) != n_days:
@@ -51,8 +42,6 @@ class ItineraryAgent:
         if itinerary.total_estimated_spend is None:
             spends = [d.estimated_daily_spend or 0 for d in itinerary.days]
             itinerary.total_estimated_spend = round(sum(spends), 2) or None
-        # Give each day a distinct, meaningful theme when the model omits one,
-        # so the itinerary headers don't all read "Day N — <destination>".
         for day in itinerary.days:
             if not day.theme:
                 highlight = (day.morning and day.morning.title) or (
@@ -65,7 +54,6 @@ class ItineraryAgent:
         return itinerary
 
     def _fallback(self, trip: TripInfo, n_days: int) -> Itinerary:
-        """Generic but valid itinerary used when the LLM is unavailable."""
         dest = trip.destination or "your destination"
         daily = round((trip.budget or 100 * n_days) * 0.35 / n_days, 2) if trip.budget else 90.0
         days: list[ItineraryDay] = []

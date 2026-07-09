@@ -1,10 +1,3 @@
-"""Trip PDF generation service (bonus feature).
-
-Renders the final markdown travel plan into a downloadable PDF using ``fpdf2``
-(pure-Python, no system dependencies). If ``fpdf2`` is unavailable the caller
-receives ``None`` and can offer the markdown/HTML export instead.
-"""
-
 from __future__ import annotations
 
 import re
@@ -16,15 +9,8 @@ logger = get_logger(__name__)
 
 
 class PDFService:
-    """Convert a markdown travel plan into PDF bytes."""
 
     def render(self, title: str, markdown: str) -> Optional[bytes]:
-        """Return PDF bytes for ``markdown`` or ``None`` if unsupported.
-
-        The renderer is intentionally lightweight: it maps markdown headings,
-        list items, and paragraphs to styled text. Tables are rendered as
-        monospaced pre-formatted blocks to keep the dependency surface minimal.
-        """
         try:
             from fpdf import FPDF
         except ImportError:  # pragma: no cover - optional dependency
@@ -51,7 +37,6 @@ class PDFService:
         return bytes(output)
 
     def _write_line(self, pdf, line: str) -> None:
-        """Render a single markdown line into the PDF."""
         text = self._ascii(self._strip_inline(line))
         if line.startswith("### "):
             pdf.set_font("Helvetica", "B", 13)
@@ -74,7 +59,6 @@ class PDFService:
 
     @staticmethod
     def _strip_inline(text: str) -> str:
-        """Remove markdown emphasis and link syntax for flat rendering."""
         text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
         text = re.sub(r"\*(.+?)\*", r"\1", text)
         text = re.sub(r"\[(.+?)\]\((.+?)\)", r"\1 (\2)", text)
@@ -82,7 +66,6 @@ class PDFService:
 
     @staticmethod
     def _ascii(text: str) -> str:
-        """Drop non-latin-1 chars (e.g. emoji) the core PDF fonts can't encode."""
         return text.encode("latin-1", "ignore").decode("latin-1")
 
 

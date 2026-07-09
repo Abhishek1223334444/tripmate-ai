@@ -1,5 +1,3 @@
-"""API request/response schemas for the chat and history endpoints."""
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -9,18 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ChatRequest(BaseModel):
-    """Incoming chat message.
-
-    A ``conversation_id`` continues an existing conversation; omitting it (or
-    calling ``/new-chat`` first) starts a fresh one.
-    """
 
     message: str = Field(min_length=1, max_length=4000, description="User's travel request.")
     conversation_id: Optional[str] = Field(default=None, description="Existing conversation id.")
 
 
 class MessageOut(BaseModel):
-    """A single stored message."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -31,7 +23,6 @@ class MessageOut(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """Assistant reply plus structured agent artifacts and run metadata."""
 
     conversation_id: str
     reply: str = Field(description="Final markdown answer from the response agent.")
@@ -44,14 +35,12 @@ class ChatResponse(BaseModel):
 
 
 class NewChatResponse(BaseModel):
-    """Response for creating a fresh conversation."""
 
     conversation_id: str
     created_at: datetime
 
 
 class ConversationSummary(BaseModel):
-    """Lightweight conversation entry for the history list."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,7 +52,6 @@ class ConversationSummary(BaseModel):
 
 
 class ConversationDetail(BaseModel):
-    """Full conversation with all messages."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -75,7 +63,6 @@ class ConversationDetail(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """Service health payload."""
 
     status: str = "ok"
     version: str

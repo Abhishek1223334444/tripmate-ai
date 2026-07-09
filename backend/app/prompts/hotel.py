@@ -1,9 +1,3 @@
-"""Prompt template for the hotel agent.
-
-The hotel agent runs Tavily web searches (best/budget/luxury/family hotels) and
-asks the LLM to distil the results into structured, deduplicated options.
-"""
-
 from __future__ import annotations
 
 HOTEL_SYSTEM = """You are TripMate's accommodation specialist.
@@ -37,7 +31,6 @@ Produce the structured hotel options now."""
 
 
 def build_hotel_messages(trip_json: str, hotel_data: str) -> list[tuple[str, str]]:
-    """Return message tuples for the hotel LLM call."""
     return [
         ("system", HOTEL_SYSTEM),
         ("user", HOTEL_USER.format(trip_json=trip_json, hotel_data=hotel_data or "(no search results)")),

@@ -1,9 +1,3 @@
-"""Prompt template for the itinerary agent.
-
-Generates a day-by-day plan (morning/afternoon/evening, transport, restaurants,
-attractions, tips, daily spend) for the whole trip duration.
-"""
-
 from __future__ import annotations
 
 ITINERARY_SYSTEM = """You are TripMate's itinerary designer and a local expert \
@@ -55,7 +49,6 @@ Design the {n_days}-day itinerary now."""
 
 
 def build_itinerary_messages(trip_json: str, hotels_json: str, n_days: int) -> list[tuple[str, str]]:
-    """Return message tuples for the itinerary LLM call."""
     return [
         ("system", ITINERARY_SYSTEM.format(n_days=n_days)),
         ("user", ITINERARY_USER.format(trip_json=trip_json, hotels_json=hotels_json or "(none)", n_days=n_days)),
